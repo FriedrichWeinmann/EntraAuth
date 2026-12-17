@@ -62,7 +62,7 @@
 	
 		Connects to the specified tenant using the specified client, prompting the user to authorize via Browser.
 	#>
-	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingWriteHost", "")]
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '')]
 	[CmdletBinding()]
 	param (
 		[Parameter(Mandatory = $true)]
@@ -103,7 +103,7 @@
 		$NoReconnect,
 
 		[Parameter(Mandatory = $true)]
-        [string]
+		[string]
 		$AuthenticationUrl
 	)
 	process {
@@ -120,13 +120,16 @@
 
 		$uri = "$AuthenticationUrl/$TenantID/oauth2/v2.0/authorize?"
 		$state = Get-Random
+		$pkce = New-PkceChallenge
 		$parameters = @{
-			client_id     = $ClientID
-			response_type = 'code'
-			redirect_uri  = $RedirectUri
-			response_mode = 'query'
-			scope         = $actualScopes -join ' '
-			state         = $state
+			client_id             = $ClientID
+			response_type         = 'code'
+			redirect_uri          = $RedirectUri
+			response_mode         = 'query'
+			scope                 = $actualScopes -join ' '
+			code_challenge        = $pkce.Challenge
+			code_challenge_method = 'S256'
+			state                 = $state
 		}
 		if ($SelectAccount) {
 			$parameters.prompt = 'select_account'
@@ -138,17 +141,23 @@
 		$uriFinal = $uri + ($paramStrings -join '&')
 		Write-Verbose "Authorize Uri: $uriFinal"
 
-		#$redirectTo = 'https://raw.githubusercontent.com/FriedrichWeinmann/EntraAuth/master/nothing-to-see-here.txt'
-		#$redirectTo = (Join-Path -Path $script:ModuleRoot -ChildPath 'nothing-to-see-here.txt') -replace '\\','/'
-		$redirectTo = "http://localhost:$(Get-Random -Minimum 9800 -Maximum 9999)/"
-		if ((Get-Random -Minimum 10 -Maximum 99) -eq 66) {
-			$redirectTo = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-		}
-		
 		# Start local server to catch the redirect
 		$http = [System.Net.HttpListener]::new()
 		$http.Prefixes.Add(("$RedirectUri/" -replace '//$', '/'))
 		if ($localUri -ne $RedirectUri) { $http.Prefixes.Add(("$localUri/" -replace '//$', '/')) }
+
+		#$redirectTo = 'https://raw.githubusercontent.com/FriedrichWeinmann/EntraAuth/master/nothing-to-see-here.txt'
+		#$redirectTo = (Join-Path -Path $script:ModuleRoot -ChildPath 'nothing-to-see-here.txt') -replace '\\','/'
+		do {
+			$redirectTo = "http://localhost:$(Get-Random -Minimum 9800 -Maximum 9999)/"
+		}
+		while ($redirectTo -in $http.Prefixes)
+		$doWait2 = $true
+		if ((Get-Random -Minimum 10 -Maximum 99) -eq 66) {
+			$redirectTo = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+			$doWait2 = $false
+		}
+		
 		try { $http.Start() }
 		catch { Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Failed to create local http listener on port $LocalPort. Use -LocalPort to select a different port. $_" -Category OpenError }
 
@@ -173,56 +182,64 @@ $uriFinal
 			while (-not $task.IsCompleted) {
 				Start-Sleep -Milliseconds 200
 			}
-			$http2 = [System.Net.HttpListener]::new()
-			$http2.Prefixes.Add($redirectTo)
-			$http2.Start()
+			if ($doWait2) {
+				$http2 = [System.Net.HttpListener]::new()
+				$http2.Prefixes.Add($redirectTo)
+				$http2.Start()
+			}
 
 			$context = $task.Result
 			$context.Response.Redirect($redirectTo)
 			$context.Response.Close()
-			$authorizationCode, $stateReturn, $sessionState = $context.Request.Url.Query -split "&"
+			
+			$authorizationCode, $stateReturn, $sessionState = $context.Request.Url.Query -split '&'
 
-			$task2 = $http2.GetContextAsync()
-			while (-not $task2.IsCompleted) {
-				Start-Sleep -Milliseconds 200
+			if ($doWait2) {
+				$task2 = $http2.GetContextAsync()
+				$limit = (Get-Date).AddSeconds(3)
+				while (-not $task2.IsCompleted) {
+					Start-Sleep -Milliseconds 200
+					if ((Get-Date) -gt $limit) { break }
+				}
+				$context2 = $task2.Result
+				$bytes = [System.Text.Encoding]::UTF8.GetBytes('Authentication flow completed, you can close the tab now.')
+				$context2.Response.ContentEncoding = [System.Text.Encoding]::UTF8
+				$context2.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+				$context2.Response.Close()
 			}
-			$context2 = $task2.Result
-			$bytes = [System.Text.Encoding]::UTF8.GetBytes('Authentication flow completed, you can close the tab now.')
-			$context2.Response.ContentEncoding = [System.Text.Encoding]::UTF8
-			$context2.Response.OutputStream.Write($bytes,0,$bytes.Length)
-			$context2.Response.Close()
 		}
 		finally {
 			$http.Stop()
 			$http.Dispose()
-			if ($http2.IsListening) {
+			if ($doWait2 -and $http2.IsListening) {
 				$http2.Stop()
 				$http2.Dispose()
 			}
 		}
 
 		if (-not $stateReturn) {
-			Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Authentication failed (see browser for details)" -Category AuthenticationError
+			Invoke-TerminatingException -Cmdlet $PSCmdlet -Message 'Authentication failed (see browser for details)' -Category AuthenticationError
 		}
 
 		if ($stateReturn -match '^error_description=') {
-			$message = $stateReturn -replace '^error_description=' -replace '\+',' '
+			$message = $stateReturn -replace '^error_description=' -replace '\+', ' '
 			$message = [System.Web.HttpUtility]::UrlDecode($message)
 			Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Error processing the request: $message" -Category InvalidOperation
 		}
 
-		if ($state -ne $stateReturn.Split("=")[1]) {
-			Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Received invalid authentication result. Likely returned from another flow redirecting to the same local port!" -Category InvalidOperation
+		if ($state -ne $stateReturn.Split('=')[1]) {
+			Invoke-TerminatingException -Cmdlet $PSCmdlet -Message 'Received invalid authentication result. Likely returned from another flow redirecting to the same local port!' -Category InvalidOperation
 		}
 
-		$actualAuthorizationCode = $authorizationCode.Split("=")[1]
+		$actualAuthorizationCode = $authorizationCode.Split('=')[1]
 
 		$body = @{
-			client_id    = $ClientID
-			scope        = $actualScopes -join " "
-			code         = $actualAuthorizationCode
-			redirect_uri = $RedirectUri
-			grant_type   = 'authorization_code'
+			client_id     = $ClientID
+			scope         = $actualScopes -join ' '
+			code          = $actualAuthorizationCode
+			redirect_uri  = $RedirectUri
+			grant_type    = 'authorization_code'
+			code_verifier = $pkce.Verifier
 		}
 		$uri = "$AuthenticationUrl/$TenantID/oauth2/v2.0/token"
 		try { $authResponse = Invoke-RestMethod -Method Post -Uri $uri -Body $body -ErrorAction Stop }

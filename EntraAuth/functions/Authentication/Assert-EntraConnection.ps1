@@ -1,5 +1,4 @@
-﻿function Assert-EntraConnection
-{
+﻿function Assert-EntraConnection {
 <#
 	.SYNOPSIS
 		Asserts a connection has been established.
@@ -28,7 +27,6 @@
 	param (
 		[ArgumentCompleter({ Get-ServiceCompletion $args })]
 		[Parameter(Mandatory = $true)]
-		[string]
 		$Service,
 		
 		[Parameter(Mandatory = $true)]
@@ -41,6 +39,7 @@
 	
 	process
 	{
+		if ($Service -is [EntraToken]) { return }
 		if ($script:_EntraTokens["$Service"]) { return }
 		
 		$message = "Not connected yet! Use Connect-EntraService to establish a connection to '$Service' first."

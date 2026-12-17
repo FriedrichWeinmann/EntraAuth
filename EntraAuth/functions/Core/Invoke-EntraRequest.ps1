@@ -66,6 +66,17 @@
 	.PARAMETER MinimalDelta
 		When receiving delta data, only return the changed properties (plus a unique identifier), rather than the full object.
 		Only used together with DeltaSession
+
+	.PARAMETER PagingProperty
+		The name of the property on the web request response that contains the link to the next page of data.
+		Used for paging purposes.
+		Defaults to: '@odata.nextLink'
+
+	.PARAMETER ValueProperty
+		The name of the property containing the values in a multi-value response.
+		Used to automatically expand those values from the response, rather than returning the wrapper.
+		Is ignored when using the -Raw parameter.
+		Defaults to: value
 	
 	.EXAMPLE
 		PS C:\> Invoke-EntraRequest -Path 'alerts' -RequiredScopes 'Alert.Read'
@@ -102,8 +113,6 @@
 		$ContentType,
 		
 		[ArgumentCompleter({ Get-ServiceCompletion $args })]
-		[ValidateScript({ Assert-ServiceName -Name $_ -IncludeTokens })]
-		[string]
 		$Service = $script:_DefaultService,
 
 		[ValidateRange(1, 666)]
@@ -123,13 +132,21 @@
 		$DeltaSession,
 
 		[switch]
-		$MinimalDelta
+		$MinimalDelta,
+
+		[string]
+		$PagingProperty,
+
+		[string]
+		$ValueProperty
 	)
 	
-	DynamicParam {
+	dynamicparam {
 		if ($Resource) { return }
 
 		$actualService = $Service
+		if ($Service -is [EntraToken]) { $actualService = $Service.Service }
+		if ($Token.Service) { $actualService = $Token.Service }
 		if (-not $actualService) { $actualService = $script:_DefaultService }
 		$serviceObject = $script:_EntraEndpoints.$actualService
 		if (-not $serviceObject) { return }
@@ -155,6 +172,9 @@
 		if ($Token) {
 			$tokenObject = $Token
 		}
+		elseif ($Service -is [EntraToken]) {
+			$tokenObject = $Service
+		}
 		else {
 			Assert-EntraConnection -Service $Service -Cmdlet $PSCmdlet -RequiredScopes $RequiredScopes
 			$tokenObject = $script:_EntraTokens.$Service
@@ -162,6 +182,13 @@
 		
 		$serviceObject = $script:_EntraEndpoints.$($tokenObject.Service)
 		if ($ContentType) { $Header['Content-Type'] = $ContentType }
+
+		$actualPagingProperty = $serviceObject.PagingProperty
+		if ($PagingProperty) { $actualPagingProperty = $PagingProperty }
+		if (-not $actualPagingProperty) { $actualPagingProperty = '@odata.nextLink' }
+		$actualValueProperty = $serviceObject.ValueProperty
+		if ($ValueProperty) { $actualValueProperty = $ValueProperty }
+		if (-not $actualValueProperty) { $actualValueProperty = 'value' }
 	}
 	process {
 		$parameters = @{
@@ -224,9 +251,9 @@
 					$PSCmdlet.ThrowTerminatingError($failure)
 				}
 			}
-			if (-not $Raw -and -not $tokenObject.RawOnly -and $result.PSObject.Properties.Where{ $_.Name -eq 'value' }) { $result.Value }
+			if (-not $Raw -and -not $tokenObject.RawOnly -and $result.PSObject.Properties.Where{ $_.Name -eq $actualValueProperty }) { $result.$actualValueProperty }
 			else { $result }
-			$parameters.Uri = $result.'@odata.nextLink'
+			$parameters.Uri = $result.$actualPagingProperty
 
 			if ($DeltaSession -and $result.'@odata.deltaLink') {
 				$deltaToken = (($result.'@odata.deltaLink' -split '\?')[1] -split '=')[-1]
