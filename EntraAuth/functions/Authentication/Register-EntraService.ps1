@@ -222,7 +222,7 @@
 			USGovDOD     = $null
 		}
 		if ($Resource -is [string]) {
-			foreach ($key in $resourceHash.Keys) {
+			foreach ($key in $($resourceHash.Keys)) {
 				$resourceHash[$key] = $Resource
 			}
 		}
@@ -260,7 +260,7 @@
 			USGovDOD     = $null
 		}
 		if ($ServiceUrl -is [string]) {
-			foreach ($key in $serviceHash.Keys) {
+			foreach ($key in $($serviceHash.Keys)) {
 				$serviceHash[$key] = $ServiceUrl
 			}
 		}
@@ -281,7 +281,7 @@
 				Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Unable to resolve a service Url from $ServiceUrl. Ensure it contains at least one of the following environments: $($environmentNames -join ', ')"
 			}
 			
-			foreach ($key in $serviceHash.Keys) {
+			foreach ($key in $($serviceHash.Keys)) {
 				if ($ServiceUrl.$key) { $serviceHash[$key] = $ServiceUrl.$key }
 				else { $serviceHash[$key] = $defaultService }
 			}
