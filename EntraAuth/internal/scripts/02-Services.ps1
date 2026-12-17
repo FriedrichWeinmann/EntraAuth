@@ -21,8 +21,22 @@ Register-EntraService @securityCfg
 
 $graphCfg = @{
 	Name          = 'Graph'
-	ServiceUrl    = 'https://graph.microsoft.com/v1.0'
-	Resource      = 'https://graph.microsoft.com'
+	ServiceUrl    = @{
+		Default      = 'https://graph.microsoft.com/v1.0'
+		Global       = 'https://graph.microsoft.com/v1.0'
+		China        = 'https://microsoftgraph.chinacloudapi.cn/v1.0'
+		USGovGCC     = 'https://graph.microsoft.us/v1.0'
+		USGovGCCHigh = 'https://graph.microsoft.us/v1.0'
+		USGovDOD     = 'https://dod-graph.microsoft.us/v1.0'
+	}
+	Resource      = @{
+		Default      = 'https://graph.microsoft.com'
+		Global       = 'https://graph.microsoft.com'
+		China        = 'https://microsoftgraph.chinacloudapi.cn'
+		USGovGCC     = 'https://graph.microsoft.com'
+		USGovGCCHigh = 'https://graph.microsoft.us'
+		USGovDOD     = 'https://dod-graph.microsoft.us'
+	}
 	DefaultScopes = @()
 	HelpUrl       = 'https://developer.microsoft.com/en-us/graph/quick-start'
 }
@@ -30,8 +44,22 @@ Register-EntraService @graphCfg
 
 $graphBetaCfg = @{
 	Name          = 'GraphBeta'
-	ServiceUrl    = 'https://graph.microsoft.com/beta'
-	Resource      = 'https://graph.microsoft.com'
+	ServiceUrl    = @{
+		Default      = 'https://graph.microsoft.com/beta'
+		Global       = 'https://graph.microsoft.com/beta'
+		China        = 'https://microsoftgraph.chinacloudapi.cn/beta'
+		USGovGCC     = 'https://graph.microsoft.us/beta'
+		USGovGCCHigh = 'https://graph.microsoft.us/beta'
+		USGovDOD     = 'https://dod-graph.microsoft.us/beta'
+	}
+	Resource      = @{
+		Default      = 'https://graph.microsoft.com'
+		Global       = 'https://graph.microsoft.com'
+		China        = 'https://microsoftgraph.chinacloudapi.cn'
+		USGovGCC     = 'https://graph.microsoft.com'
+		USGovGCCHigh = 'https://graph.microsoft.us'
+		USGovDOD     = 'https://dod-graph.microsoft.us'
+	}
 	DefaultScopes = @()
 	HelpUrl       = 'https://developer.microsoft.com/en-us/graph/quick-start'
 }
@@ -39,8 +67,22 @@ Register-EntraService @graphBetaCfg
 
 $azureCfg = @{
 	Name          = 'Azure'
-	ServiceUrl    = 'https://management.azure.com'
-	Resource      = 'https://management.core.windows.net/'
+	ServiceUrl    = @{
+		Default      = 'https://management.azure.com'
+		Global       = 'https://management.azure.com'
+		China        = 'https://management.core.chinacloudapi.cn'
+		USGovGCC     = 'https://manage.usgovcloudapi.net'
+		USGovGCCHigh = 'https://manage.usgovcloudapi.net'
+		USGovDOD     = 'https://manage.usgovcloudapi.net'
+	}
+	Resource      = @{
+		Default      = 'https://management.core.windows.net/'
+		Global       = 'https://management.core.windows.net/'
+		China        = 'https://management.core.chinacloudapi.cn/'
+		USGovGCC     = 'https://management.core.windows.net/'
+		USGovGCCHigh = 'https://management.core.usgovcloudapi.net/'
+		USGovDOD     = 'https://management.core.usgovcloudapi.net/'
+	}
 	DefaultScopes = @()
 	HelpUrl       = 'https://learn.microsoft.com/en-us/rest/api/azure/?view=rest-resources-2022-12-01'
 }
@@ -48,8 +90,22 @@ Register-EntraService @azureCfg
 
 $azureKeyVaultCfg = @{
 	Name          = 'AzureKeyVault'
-	ServiceUrl    = 'https://%VAULTNAME%.vault.azure.net'
-	Resource      = 'https://vault.azure.net'
+	ServiceUrl    = @{
+		Default      = 'https://%VAULTNAME%.vault.azure.net'
+		Global       = 'https://%VAULTNAME%.vault.azure.net'
+		China        = 'https://%VAULTNAME%.vault.azure.cn'
+		USGovGCC     = 'https://%VAULTNAME%.vault.azure.net'
+		USGovGCCHigh = 'https://%VAULTNAME%.vault.usgovcloudapi.net'
+		USGovDOD     = 'https://%VAULTNAME%.vault.usgovcloudapi.net'
+	}
+	Resource      = @{
+		Default      = 'https://vault.azure.net'
+		Global       = 'https://vault.azure.net'
+		China        = 'https://vault.azure.cn'
+		USGovGCC     = 'https://vault.azure.net'
+		USGovGCCHigh = 'https://vault.usgovcloudapi.net'
+		USGovDOD     = 'https://vault.usgovcloudapi.net'
+	}
 	DefaultScopes = @()
 	HelpUrl       = 'https://learn.microsoft.com/en-us/rest/api/keyvault/?view=rest-keyvault-secrets-7.4'
 	Parameters    = @{
@@ -63,8 +119,22 @@ Register-EntraService @azureKeyVaultCfg
 
 $logAnalyticsCfg = @{
 	Name          = 'LogAnalytics'
-	ServiceUrl    = 'https://api.loganalytics.azure.com'
-	Resource      = 'https://api.loganalytics.io'
+	ServiceUrl    = @{
+		Default      = 'https://api.loganalytics.azure.com'
+		Global       = 'https://api.loganalytics.azure.com'
+		China        = 'https://api.loganalytics.azure.cn'
+		USGovGCC     = 'https://api.loganalytics.azure.com'
+		USGovGCCHigh = 'https://api.loganalytics.us'
+		USGovDOD     = 'https://api.loganalytics.us'
+	}
+	Resource      = @{
+		Default      = 'https://api.loganalytics.io'
+		Global       = 'https://api.loganalytics.io'
+		China        = 'https://api.loganalytics.azure.cn'
+		USGovGCC     = 'https://api.loganalytics.io'
+		USGovGCCHigh = 'https://api.loganalytics.us'
+		USGovDOD     = 'https://api.loganalytics.us'
+	}
 	DefaultScopes = @()
 	HelpUrl       = 'https://docs.microsoft.com/en-us/azure/azure-monitor/logs/api/overview'
 	Header        = @{

@@ -1,5 +1,39 @@
 ﻿# Changelog
 
+## 2.0.89 (2026-12-17)
+
++ Upd: Service Graph - Added environment-specific service urls and resource IDs
++ Upd: Service GraphBeta - Added environment-specific service urls and resource IDs
++ Upd: Service Azure - Added environment-specific service urls and resource IDs
++ Upd: Service AzureKeyVault - Added environment-specific service urls and resource IDs
++ Upd: Service LogAnalytics - Added environment-specific service urls and resource IDs
++ Upd: Connect-EntraService - when using `-UseRefreshToken` with multiple services, it will now only prompt once and reuse the refresh token from that for subsequent authentication calls
++ Upd: Authorization Code - Implemented PKCE Challenge/Verifier (IETF RFC 7636). Thank you @tabs-not-spaces for the contribution (#6)
++ Upd: Invoke-EntraRequest - added `-PagingProperty` to allow customizing which property includes the link to the next dataset.
++ Upd: Invoke-EntraRequest - added `-ValueProperty` to allow customizing which property is assumed to contain the values on a multi-value response.
++ Upd: Invoke-EntraRequest - updated `-Service` to allow passing EntraToken objects as Service
++ Upd: Assert-EntraConnection - updated `-Service` to allow passing EntraToken objects as Service
++ Upd: Register-EntraService - Updated `-AuthenticationUrl` to allow providing environment-specific urls
++ Upd: Register-EntraService - Updated `-Resource` to allow providing environment-specific resource IDs
++ Upd: Register-EntraService - Updated `-ServiceUrl` to allow providing environment-specific urls
++ Upd: Register-EntraService - Added `-PagingProperty` parameter to allow specifying what property on request responses contains the link to the next data page.
++ Upd: Register-EntraService - Added `-ValueProperty` parameter to allow specifying what property on request responses contains the values, when returning a list of values.
++ Upd: Set-EntraService - Updated `-Resource` to allow providing environment-specific resource IDs
++ Upd: Set-EntraService - Updated `-ServiceUrl` to allow providing environment-specific urls
++ Upd: Set-EntraService - Added `-PagingProperty` parameter to allow specifying what property on request responses contains the link to the next data page.
++ Upd: Set-EntraService - Added `-ValueProperty` parameter to allow specifying what property on request responses contains the values, when returning a list of values.
++ Upd: Set-EntraService - Added `-RawOnly` parameter to allow forcing all requests into raw mode.
++ Upd: Set-EntraService - Added `-Parameter` parameter to allow specifying extra parameters required on requests.
++ Upd: Set-EntraService - Added `-Query` parameter to allow specifying extra query parameters passed on each request.
++ Fix: Identity - Fails on an Azure-Managed VM with an Identity.
++ Fix: FederatedCredential - FederatedParameters are not honored on token refresh, impacting Federation Providers that require them (e.g. Using MSI with a User-Assigned identity)
++ Fix: Connect-EntraService - `-FallBackAzAccount` leads to followup issues when needed, due to incorrect processing loop termination.
++ Fix: Connect-EntraService - Fails to request correct scopes in Delegate flows against custom APIs. Scopes consented through the portal are unaffected.
++ Fix: Invoke-EntraRequest - Dynamic parameters for service for service of explicitly bound token do not show
++ Fix: Set-EntraService - `-NoRefresh` breaks HelpUri, but does not update its own setting
++ Fix: Authorization Code - Rick&Roll works again
++ Fix: Authorization Code - Infinite wait if tab is closed faster than the redirect to "Authentication completed" can handle
+
 ## 1.8.58 (2026-11-10)
 
 + Upd: Connect-EntraService - added `-FederatedParameters` parameter to pass parameters to federation providers
