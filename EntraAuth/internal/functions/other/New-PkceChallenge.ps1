@@ -32,6 +32,7 @@
 		Editor / Refactor: Friedrich Weinmann
 		Contribution Url: https://github.com/FriedrichWeinmann/EntraAuth/issues/6
 	#>
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
 	[CmdletBinding()]
 	param(
 		[ValidateScript({
@@ -65,9 +66,9 @@
 	$code_challenge = $code_challenge.Replace('+', '-')
 	$code_challenge = $code_challenge.Replace('=', '')
 
-	[pscustomobject]@{  
-		Verifier  = $CodeVerifier  
-		Challenge = $code_challenge   
+	[pscustomobject]@{
+		Verifier  = $CodeVerifier
+		Challenge = $code_challenge
 	}
 }
 <#
