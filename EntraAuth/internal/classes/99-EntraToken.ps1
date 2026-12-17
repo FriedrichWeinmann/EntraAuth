@@ -45,6 +45,7 @@
 
 	# Workflow: Federated
 	[FederationProvider]$FederationProvider
+	[hashtable]$FederatedParameters = @{}
 
 	# Workflow: Custom Token
 	[scriptblock]$HeaderCode
@@ -63,13 +64,14 @@
 		$this.Type = 'ClientSecret'
 	}
 
-	EntraToken([string]$Service, [string]$ClientID, [string]$TenantID, [FederationProvider]$Provider, [string]$ServiceUrl, [string]$AuthenticationUrl) {
+	EntraToken([string]$Service, [string]$ClientID, [string]$TenantID, [FederationProvider]$Provider, [Hashtable]$FederatedParameters, [string]$ServiceUrl, [string]$AuthenticationUrl) {
 		$this.Service = $Service
 		$this.ClientID = $ClientID
 		$this.TenantID = $TenantID
 		$this.ServiceUrl = $ServiceUrl
 		$this.AuthenticationUrl = $AuthenticationUrl
 		$this.FederationProvider = $Provider
+		$this.FederatedParameters = $FederatedParameters
 		$this.Type = 'Federated'
 	}
 	
@@ -238,7 +240,7 @@
 				$this.SetTokenMetadata($result)
 			}
 			Federated {
-				$result, $provider = Connect-ServiceFederated @defaultParam -Provider $this.FederationProvider.Name -Assertion $this.FederationProvider.Assertion
+				$result, $provider = Connect-ServiceFederated @defaultParam -Provider $this.FederationProvider.Name -FederatedParameters $this.FederatedParameters -Assertion $this.FederationProvider.Assertion
 				$this.SetTokenMetadata($result)
 			}
 		}

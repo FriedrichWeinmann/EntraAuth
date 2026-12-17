@@ -218,9 +218,9 @@
 	
 		Establish a connection to the graph API, after retrieving the necessary certificate from the specified Azure Key Vault.
 #>
-	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseDeclaredVarsMoreThanAssignments", "")]
-	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidDefaultValueForMandatoryParameter", "")]
-	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSReviewUnusedParameter", "")]
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '')]
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidDefaultValueForMandatoryParameter', '')]
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '')]
 	[CmdletBinding(DefaultParameterSetName = 'Browser')]
 	param (
 		[Parameter(Mandatory = $true, ParameterSetName = 'Browser')]
@@ -347,23 +347,23 @@
 
 		[Parameter(ParameterSetName = 'Federated')]
 		[ArgumentCompleter({
-			param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
-			foreach ($provider in Get-EntraFederationProvider) {
-				if ($provider.Name -notlike "$wordToComplete*") { continue }
-				$text = $provider.Name
-				if ($text -match '\s') { $text = "'$($provider.Name -replace "'", "''")'" }
+				param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
+				foreach ($provider in Get-EntraFederationProvider) {
+					if ($provider.Name -notlike "$wordToComplete*") { continue }
+					$text = $provider.Name
+					if ($text -match '\s') { $text = "'$($provider.Name -replace "'", "''")'" }
 
-				[System.Management.Automation.CompletionResult]::new($text, $text, 'ParameterValue', $provider.Description)
-			}
-		})]
+					[System.Management.Automation.CompletionResult]::new($text, $text, 'ParameterValue', $provider.Description)
+				}
+			})]
 		[ValidateScript({
-			$providers = (Get-EntraFederationProvider).Name
-			if ($_ -in $providers) { return $true }
+				$providers = (Get-EntraFederationProvider).Name
+				if ($_ -in $providers) { return $true }
 
-			$message = "Unknown Federation Provider! '$_' - known providers: $($providers -join ', ')"
-			Write-Warning $message
-			throw $message
-		})]
+				$message = "Unknown Federation Provider! '$_' - known providers: $($providers -join ', ')"
+				Write-Warning $message
+				throw $message
+			})]
 		[string]
 		$FederationProvider,
 
@@ -413,29 +413,30 @@
 		}
 	}
 	process {
-		#region UseRereshToken
-		$availableToken = $null
-		if ($UseRefreshToken) {
-			$availableToken = Get-EntraToken | Where-Object {
-				$_.ClientID -eq $ClientID -and
-				(
-					$_.TenantID -eq $TenantID -or
-					$TenantID -eq 'organizations'
-				) -and
-				$_.RefreshToken
-			} | Sort-Object ValidUntil -Descending | Select-Object -First 1
-		}
-		if ($availableToken) {
-			$param = @{ }
-			foreach ($parameterName in $PSCmdlet.MyInvocation.MyCommand.ParameterSets.Where{ $_.Name -eq 'RefreshObject' }.Parameters.Name) {
-				if ($PSBoundParameters.Keys -contains $parameterName) { $param[$parameterName] = $PSBoundParameters[$parameterName] }
+		:service foreach ($serviceName in $Service) {
+			#region UseRefreshToken
+			$availableToken = $null
+			if ($UseRefreshToken) {
+				$availableToken = Get-EntraToken | Where-Object {
+					$_.ClientID -eq $ClientID -and
+					(
+						$_.TenantID -eq $TenantID -or
+						$TenantID -eq 'organizations'
+					) -and
+					$_.RefreshToken
+				} | Sort-Object ValidUntil -Descending | Select-Object -First 1
 			}
-			Connect-EntraService @param -RefreshTokenObject $availableToken
-			return
-		}
-		#endregion UseRereshToken
+			if ($availableToken) {
+				$param = @{ }
+				foreach ($parameterName in $PSCmdlet.MyInvocation.MyCommand.ParameterSets.Where{ $_.Name -eq 'RefreshObject' }.Parameters.Name) {
+					if ($PSBoundParameters.Keys -contains $parameterName) { $param[$parameterName] = $PSBoundParameters[$parameterName] }
+				}
+				$param.Service = $serviceName
+				Connect-EntraService @param -RefreshTokenObject $availableToken
+				return
+			}
+			#endregion UseRefreshToken
 
-		foreach ($serviceName in $Service) {
 			$serviceObject = $null
 			if (-not $Resource) {
 				$serviceObject = Get-EntraService -Name $serviceName
@@ -445,42 +446,47 @@
 			}
 
 			#region AuthenticationUrl
-			$authUrl = switch ("$Environment") {
-				'China' { 'https://login.chinacloudapi.cn' }
-				'USGov' { 'https://login.microsoftonline.us' }
-				'USGovDOD' { 'https://login.microsoftonline.us' }
-				default { 'https://login.microsoftonline.com' }
-			}
+			$authUrl = 'https://login.microsoftonline.com'
 			if ($AuthenticationUrl) { $authUrl = $AuthenticationUrl.TrimEnd('/') }
 
 			if (
 				$serviceObject.AuthenticationUrl -and
-				$PSBoundParameters.Keys -notcontains 'Environment' -and
 				$PSBoundParameters.Keys -notcontains 'AuthenticationUrl'
 			) {
-				$authUrl = $serviceObject.AuthenticationUrl
+				if ($PSBoundParameters.Keys -notcontains 'Environment') {
+					$authUrl = $serviceObject.AuthenticationUrl.Default
+				}
+				else {
+					$authUrl = $serviceObject.AuthenticationUrl."$Environment"
+				}
 			}
 			#endregion AuthenticationUrl
 
 			$commonParam = @{
 				ClientID          = $ClientID
 				TenantID          = $TenantID
-				Resource          = $serviceObject.Resource
 				AuthenticationUrl = $authUrl
 			}
 
 			#region Service Url
 			$effectiveServiceUrl = $ServiceUrl
-			if (-not $ServiceUrl -and $serviceObject) { $effectiveServiceUrl = $serviceObject.ServiceUrl }
-			if ($Resource) { $commonParam.Resource = $Resource }
-
-			# If users explicitly provide a service URL, who are we to override that?
-			if (-not $ServiceUrl) {
-				if ('USGovDOD' -eq $Environment) { $effectiveServiceUrl = $effectiveServiceUrl -replace '^https://graph.microsoft.com', 'https://dod-graph.microsoft.us' -replace '^https://manage.azure.com', 'https://manage.usgovcloudapi.net' }
-				elseif ($authUrl -eq 'https://login.microsoftonline.us') { $effectiveServiceUrl = $effectiveServiceUrl -replace '^https://graph.microsoft.com', 'https://graph.microsoft.us' -replace '^https://manage.azure.com', 'https://manage.usgovcloudapi.net' }
-				elseif ($authUrl -eq 'https://login.chinacloudapi.cn') { $effectiveServiceUrl = $effectiveServiceUrl -replace '^https://graph.microsoft.com', 'https://microsoftgraph.chinacloudapi.cn' -replace '^https://manage.azure.com', 'https://management.core.chinacloudapi.cn' }
+			if (-not $ServiceUrl -and $serviceObject) {
+				$effectiveServiceUrl = $serviceObject.ServiceUrl.Default
+				if ($PSBoundParameters.Keys -contains 'Environment') {
+					$effectiveServiceUrl = $serviceObject.ServiceUrl."$Environment"
+				}
 			}
 			#endregion Service Url
+
+			#region Resource
+			if ($Resource) { $commonParam.Resource = $Resource }
+			else {
+				$commonParam.Resource = $serviceObject.Resource.Default
+				if ($PSBoundParameters.Keys -contains 'Environment') {
+					$commonParam.Resource = $serviceObject.Resource."$Environment"
+				}
+			}
+			#endregion Resource
 			
 			#region Connection
 			:main switch ($PSCmdlet.ParameterSetName) {
@@ -596,7 +602,7 @@
 					Write-Verbose "[$serviceName] Connecting via Certificate"
 					try { $certificateObject = Resolve-Certificate -BoundParameters $PSBoundParameters }
 					catch {
-						Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Cannot resolve certificate" -ErrorRecord $_ -Category InvalidArgument
+						Invoke-TerminatingException -Cmdlet $PSCmdlet -Message 'Cannot resolve certificate' -ErrorRecord $_ -Category InvalidArgument
 					}
 
 					try { $result = Connect-ServiceCertificate @commonParam -Certificate $certificateObject -ErrorAction Stop }
@@ -653,7 +659,7 @@
 
 						try {
 							$newParam = @{}
-							$validParam = $PSCmdlet.MyInvocation.MyCommand.ParameterSets.Where{$_.Name -eq 'AzAccount'}.Parameters.Name
+							$validParam = $PSCmdlet.MyInvocation.MyCommand.ParameterSets.Where{ $_.Name -eq 'AzAccount' }.Parameters.Name
 							foreach ($pair in $PSBoundParameters.GetEnumerator()) {
 								if ($pair.Key -notin $validParam) { continue }
 								$newParam[$pair.Key] = $pair.Value
@@ -661,7 +667,7 @@
 							$newParam.AsAzAccount = $true
 							Connect-EntraService @newParam
 
-							break main # Successfully connected
+							continue service # Successfully connected
 						}
 						catch {
 							Write-Warning "Fallback to AzAccount failed: $_"
@@ -681,13 +687,13 @@
 				Federated {
 					Write-Verbose "[$serviceName] Connecting via Federated Credential"
 
-					try { $result,$provider = Connect-ServiceFederated @commonParam -Assertion $Assertion -Provider $FederationProvider -Parameters $FederatedParameters -ErrorAction Stop }
+					try { $result, $provider = Connect-ServiceFederated @commonParam -Assertion $Assertion -Provider $FederationProvider -Parameters $FederatedParameters -ErrorAction Stop }
 					catch {
 						if (-not $FallBackAzAccount) { $PSCmdlet.ThrowTerminatingError($_) }
 
 						try {
 							$newParam = @{}
-							$validParam = $PSCmdlet.MyInvocation.MyCommand.ParameterSets.Where{$_.Name -eq 'AzAccount'}.Parameters.Name
+							$validParam = $PSCmdlet.MyInvocation.MyCommand.ParameterSets.Where{ $_.Name -eq 'AzAccount' }.Parameters.Name
 							foreach ($pair in $PSBoundParameters.GetEnumerator()) {
 								if ($pair.Key -notin $validParam) { continue }
 								$newParam[$pair.Key] = $pair.Value
@@ -695,7 +701,7 @@
 							$newParam.AsAzAccount = $true
 							Connect-EntraService @newParam
 
-							break main # Successfully connected
+							continue service # Successfully connected
 						}
 						catch {
 							Write-Warning "Fallback to AzAccount failed: $_"
@@ -704,7 +710,7 @@
 						$PSCmdlet.ThrowTerminatingError($_)
 					}
 
-					$token = [EntraToken]::new($serviceName, $ClientID, $TenantID, $provider, $effectiveServiceUrl, $authUrl)
+					$token = [EntraToken]::new($serviceName, $ClientID, $TenantID, $provider, $FederatedParameters, $effectiveServiceUrl, $authUrl)
 					$token.SetTokenMetadata($result)
 
 					Write-Verbose "[$serviceName] Connected via Federated Credential ($($token.Scopes -join ', '))"

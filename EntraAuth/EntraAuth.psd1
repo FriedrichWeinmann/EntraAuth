@@ -4,7 +4,7 @@
 RootModule = 'EntraAuth.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.8.58'
+ModuleVersion = '2.0.89'
 
 # Supported PSEditions
 # CompatiblePSEditions = @()

@@ -1,6 +1,7 @@
 ﻿enum Environment {
 	Global = 1
-	USGov = 2
-	USGovDOD = 3
-	China = 4
+	USGovGCC = 2
+	USGovGCCHigh = 3
+	USGovDOD = 4
+	China = 5
 }

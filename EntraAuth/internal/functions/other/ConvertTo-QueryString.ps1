@@ -39,10 +39,9 @@
 		}
 		if ($query.Count -lt 1) { return '' }
 
-
 		$elements = foreach ($pair in $query.GetEnumerator()) {
 			'{0}={1}' -f $pair.Name, ($pair.Value -join ",")
 		}
-		'?{0}' -f ($elements -join '&')
+		'?{0}' -f [System.Uri]::EscapeUriString($elements -join '&')
 	}
 }
