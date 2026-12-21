@@ -49,8 +49,7 @@
 	.PARAMETER NoRefresh
 		Delegate authentication flows should not request refresh tokens.
 		By default, delegate authentication flows will automatically request offline_access to get a refresh token.
-		This refresh token allows requesting new tokens when the current one is expiring without requiring additional
-		interactive logon actions.
+		This refresh token allows requesting new tokens when the current one is expiring without requiring additional interactive logon actions.
 		However, not all services support this scope.
 
 	.PARAMETER Parameters
@@ -197,11 +196,11 @@
 			Default      = 'https://login.microsoftonline.com'
 			Global       = 'https://login.microsoftonline.com'
 			China        = 'https://login.chinacloudapi.cn'
-			USGovGCC     = 'https://login.microsoftonline.us'
+			USGovGCC     = 'https://login.microsoftonline.com'
 			USGovGCCHigh = 'https://login.microsoftonline.us'
 			USGovDOD     = 'https://login.microsoftonline.us'
 		}
-		if ($PSBoundParameters.Keys -contains 'Environment') { $auhUrl.Default = $authUrl."$Environment" }
+		if ($PSBoundParameters.Keys -contains 'Environment') { $authUrl.Default = $authUrl."$Environment" }
 		if ($AuthenticationUrl) {
 			if ($AuthenticationUrl -is [string]) { $authUrl.Default = $AuthenticationUrl.TrimEnd('/') }
 			else {

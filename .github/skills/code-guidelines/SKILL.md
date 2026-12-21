@@ -15,7 +15,6 @@ When to do so during the processing, how the code should look, what tools are av
 
 - When planning your response.
 - Each time you generate a new code block to run, before submitting it for confirmation.
-- Do NOT apply this skill for code generated for persistent files.
 
 ## When to propose Code to run
 

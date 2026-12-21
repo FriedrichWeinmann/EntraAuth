@@ -201,7 +201,7 @@ Sometimes we just get more out of the Beta API for Microsoft Graph and the scrip
 So, deciding to keep things simple, the script author wants _all_ Graph calls to go to the beta API:
 
 ```powershell
-Connect-EntraService Service 'GraphBeta' -ClientID $ClientID -TenantID $TenantID -CertificateName 'CN=MyScript2'
+Connect-EntraService -Service 'GraphBeta' -ClientID $ClientID -TenantID $TenantID -CertificateName 'CN=MyScript2'
 $PSDefaultParameterValues['*-CT*:ServiceMap'] = @{ Graph = 'GraphBeta' }
 
 foreach ($user in Get-CTUser) {
@@ -230,7 +230,7 @@ $param = @{
 }
 Register-EntraService @param
 
-Connect-EntraService Service 'GraphBeta', 'Graph', 'MDEProxy' -ClientID $ClientID -TenantID $TenantID -CertificateName 'CN=MyScript3'
+Connect-EntraService -Service 'GraphBeta', 'Graph', 'MDEProxy' -ClientID $ClientID -TenantID $TenantID -CertificateName 'CN=MyScript3'
 $PSDefaultParameterValues['*-CT*:ServiceMap'] = @{ MDE = 'MDEProxy' }
 $PSDefaultParameterValues['*-NW*:ServiceMap'] = @{ Graph = 'GraphBeta' }
 $PSDefaultParameterValues['*-FR*:ServiceMap'] = @{ Graph = 'GraphBeta'; MDE = 'MDEProxy' }

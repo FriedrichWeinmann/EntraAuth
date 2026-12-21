@@ -12,6 +12,10 @@
 	.PARAMETER DefaultQuery
 		Default query parameters defined in the service configuration.
 		Default query settings are overriden by explicit query parameters.
+
+	.PARAMETER AppendQuery
+		Whether the query options should be appended to preexisting query text, rather than be considered the whole query.
+		If specified, the resultant text will be prefixed with an ampersand ("&"), not a questionmark.
     
     .EXAMPLE
         PS C:\> ConvertTo-QueryString -QueryHash $Query
@@ -27,10 +31,15 @@
 
 		[AllowNull()]
 		[hashtable]
-		$DefaultQuery
+		$DefaultQuery,
+
+		[switch]
+		$AppendQuery
 	)
 
 	process {
+		$prefix = '?'
+		if ($AppendQuery) { $prefix = '&'}
 		if ($DefaultQuery) { $query = $DefaultQuery.Clone() }
 		else { $query = @{} }
 
@@ -42,6 +51,6 @@
 		$elements = foreach ($pair in $query.GetEnumerator()) {
 			'{0}={1}' -f $pair.Name, ($pair.Value -join ",")
 		}
-		'?{0}' -f [System.Uri]::EscapeUriString($elements -join '&')
+		'{0}{1}' -f $prefix, [System.Uri]::EscapeUriString($elements -join '&')
 	}
 }

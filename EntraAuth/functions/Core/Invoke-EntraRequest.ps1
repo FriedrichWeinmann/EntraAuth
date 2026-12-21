@@ -226,7 +226,7 @@
 		if ($DeltaSession -and $DeltaSession[$originalUri].Token) {
 			$queryClone['$deltaToken'] = $DeltaSession[$originalUri].Token
 		}
-		$parameters.Uri += ConvertTo-QueryString -QueryHash $queryClone -DefaultQuery $tokenObject.Query
+		$parameters.Uri += ConvertTo-QueryString -QueryHash $queryClone -DefaultQuery $tokenObject.Query -AppendQuery:($parameters.Uri -match '\?')
 		#endregion Body & Query Setup
 
 		#region Execute Request with Paging

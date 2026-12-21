@@ -5,7 +5,17 @@
 + New: Get-EntraThrottlingHandler - Lists registered Throttling Handlers.
 + New: Register-EntraThrottlingHandler - Register a new Throttling Handler used when requests fail, to see whether the failure was due to throttling, and if so, how long one should wait before trying again.
 + New: Unregister-EntraThrottlingHandler - Removes / unregisters a registered Throttling Handler
++ Upd: Service Azure - added override for paging property, enabling correct paging handling out-of-the-box
++ Upd: Service AzureKeyVault - added override for paging property, enabling correct paging handling out-of-the-box
 + Fix: Federated Credentials - fails on Windows PowerShell 5.1
++ Fix: Connect-EntraService - when using `-UseRefreshToken` with multiple services, it will only process the first service specified.
++ Fix: Authorization Code - Rare edgecase could lead to infinite hang.
++ Fix: Invoke-EntraRequest - Fails to build propery query if provided Url already contains queries.
++ Fix: Identity - Fails on PS7 with proxy enabled
++ Fix: Register-EntraService - fails to properly apply the `-Environment` parameter
++ Fix: Import-EntraToken - fails to import a token originally of type 'Identity'
++ Fix: Connect-EntraService - with `-FallbackAzAccount` set and multiple services specified, it will try to connect to each service n times, where n is the number of services specified.
++ Fix: New-EntraFilterBuilder - now properly escapes quotes in values (if needed)
 
 ## 2.0.89 (2026-12-17)
 

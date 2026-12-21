@@ -433,7 +433,7 @@
 				}
 				$param.Service = $serviceName
 				Connect-EntraService @param -RefreshTokenObject $availableToken
-				return
+				continue
 			}
 			#endregion UseRefreshToken
 
@@ -665,6 +665,7 @@
 								$newParam[$pair.Key] = $pair.Value
 							}
 							$newParam.AsAzAccount = $true
+							$newParam.Service = $serviceName
 							Connect-EntraService @newParam
 
 							continue service # Successfully connected
@@ -699,6 +700,7 @@
 								$newParam[$pair.Key] = $pair.Value
 							}
 							$newParam.AsAzAccount = $true
+							$newParam.Service = $serviceName
 							Connect-EntraService @newParam
 
 							continue service # Successfully connected

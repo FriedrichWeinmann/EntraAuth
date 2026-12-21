@@ -57,7 +57,10 @@
 			if (
 				-not $newToken.Service -or
 				-not $newToken.AccessToken -or
-				-not $newToken.ClientID -or
+				(
+					-not $newToken.ClientID -and
+					$newToken.Type -ne 'Identity'
+				) -or
 				-not $newToken.TenantID
 			) {
 				Invoke-TerminatingException -Cmdlet $PSCmdlet -Message "Invalid Input Object! An Entra token object must have a Service, AccessToken, ClientID and TenantID. Item received: $tokenObject"
