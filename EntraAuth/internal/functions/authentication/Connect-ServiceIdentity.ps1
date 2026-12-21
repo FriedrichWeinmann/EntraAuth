@@ -50,7 +50,13 @@
 		# Logic for Azure VMs
 		try {
 			$vmMetadata = $null
-			$vmMetadata = Invoke-RestMethod -Headers @{Metadata = "true" } -Method GET -NoProxy -Uri "http://169.254.169.254/metadata/instance?api-version=2021-02-01"
+			$param = @{
+				Headers = @{Metadata = "true" }
+				Method = 'GET'
+				Uri = "http://169.254.169.254/metadata/instance?api-version=2021-02-01"
+			}
+			if ($PSVersionTable.PSVersion.Major -ge 7) { $param.NoProxy = $true}
+			$vmMetadata = Invoke-RestMethod @param
 		}
 		catch {
 			$vmMetadata = $null

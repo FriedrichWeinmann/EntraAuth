@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## ???
+
++ New: Get-EntraThrottlingHandler - Lists registered Throttling Handlers.
++ New: Register-EntraThrottlingHandler - Register a new Throttling Handler used when requests fail, to see whether the failure was due to throttling, and if so, how long one should wait before trying again.
++ New: Unregister-EntraThrottlingHandler - Removes / unregisters a registered Throttling Handler
++ Fix: Federated Credentials - fails on Windows PowerShell 5.1
+
 ## 2.0.89 (2026-12-17)
 
 + Upd: Service Graph - Added environment-specific service urls and resource IDs

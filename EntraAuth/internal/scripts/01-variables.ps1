@@ -9,3 +9,6 @@ $script:_FederationProviders = @{}
 
 # The default service to connect to
 $script:_DefaultService = 'Graph'
+
+# The different ways to handle throttling errors
+$script:_ThrottlingHandlers = @{}

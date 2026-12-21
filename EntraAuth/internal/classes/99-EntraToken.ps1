@@ -240,7 +240,7 @@
 				$this.SetTokenMetadata($result)
 			}
 			Federated {
-				$result, $provider = Connect-ServiceFederated @defaultParam -Provider $this.FederationProvider.Name -FederatedParameters $this.FederatedParameters -Assertion $this.FederationProvider.Assertion
+				$result, $provider = Connect-ServiceFederated @defaultParam -Provider $this.FederationProvider.Name -Parameters $this.FederatedParameters -Assertion $this.FederationProvider.Assertion
 				$this.SetTokenMetadata($result)
 			}
 		}
