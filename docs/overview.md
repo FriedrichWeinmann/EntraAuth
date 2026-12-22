@@ -36,3 +36,4 @@ If you are planning to build a web application or a desktop app for end users ho
 + [Delegate: DeviceCode](authenticate-devicecode.md)
 + [Application: Certificate](authenticate-certificate.md)
 + [Application: Client Secret](authenticate-clientsecret.md)
++ [Application: Federated Credential & Github Actions](authenticate-federated-github.md)
