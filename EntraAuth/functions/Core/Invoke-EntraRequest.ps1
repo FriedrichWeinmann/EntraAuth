@@ -94,6 +94,7 @@
 		Retrieves all users on first request.
 		Subsequent calls will only return users that have been changed in the meantime.
 #>
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingEmptyCatchBlock", "")]
 	[CmdletBinding(DefaultParameterSetName = 'default')]
 	param (
 		[Parameter(Mandatory = $true)]
