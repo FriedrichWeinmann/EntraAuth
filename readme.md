@@ -242,13 +242,18 @@ The main one is `Register-EntraService`:
 
 ```powershell
 $graphCfg = @{
-    Name          = 'Graph'
-    ServiceUrl    = 'https://graph.microsoft.com/v1.0'
-    Resource      = 'https://graph.microsoft.com'
-    DefaultScopes = @()
-    HelpUrl       = 'https://developer.microsoft.com/en-us/graph/quick-start'
-    Header        = @{ }
-    NoRefresh     = $false
+    Name           = 'Graph'
+    ServiceUrl     = 'https://graph.microsoft.com/v1.0'
+    Resource       = 'https://graph.microsoft.com'
+    DefaultScopes  = @()
+    Header         = @{ }
+    HelpUrl        = 'https://developer.microsoft.com/en-us/graph/quick-start'
+    NoRefresh      = $false
+    Parameters     = @{ }
+    Query          = @{ }
+    RawOnly        = $false
+    PagingProperty = '@odata.nextLink'
+    ValueProperty  = 'value'
 }
 Register-EntraService @graphCfg
 ```
@@ -289,14 +294,14 @@ If the user does not specify any scopes during the connect, then at least these 
 + Not used in application authentication flow or for the ROPC flow
 + Can lead to failure if the application does not have these scopes configured
 
-> Help Url
-
-Pure documentation in case you want to help users figure out how to use your service.
-
 > Header
 
 Additional values to include in the header for all requests.
 For example, if you always must specify a specific content-type, this can be included here.
+
+> Help Url
+
+Pure documentation in case you want to help users figure out how to use your service.
 
 > NoRefresh
 
@@ -310,6 +315,41 @@ Usually.
 
 Some services may not support this and some security policies interfere as well for administrative accounts, so refresh tokens may not be desired.
 Configuring a service to not refresh means interactive logons will prompt again once the token has expired.
+
+> Parameters
+
+Additional parameters requests need.
+This is used for situations, where values need be inserted into the request url.
+The hashtable maps name of the parameter to their description, which are used for documentary purposes.
+
+Example:
+
++ Key: VaultName
++ Description: 'Name of the Key Vault to execute against'
+
+Combined with a service Url: `https://%VAULTNAME%.vault.azure.net`
+
+> Query
+
+Additional query parameters to send with every request, unless locally overridden.
+For example, if every request requires you to send along an Api-Version, this allows you to centralize this.
+
+> RawOnly
+
+If the API does not return values in a way `Invoke-EntraRequest` knows how to properly process, specify `RawOnly`.
+This is equivalent to sending `-Raw` on eveery request and leads to raw rest responses to be returned.
+
+Note: If you consider using this due to paging using differently property name, see below for the `PagingProperty` option.
+
+> PagingProperty
+
+Different APIs might use different property names for the link to the next data page.
+EntraAuth can accomodate this, by specifying the Paging Property to the name that respective services uses for the property containing that link to the next page.
+
+> ValueProperty
+
+`Invoke-EntraRequest` automatically tries to unroll responses containing a list of values.
+This is done by looking for the `value` property by default, but different APIs might use different property names for this, so you can adjust this here, if needed.
 
 ## Module building on EntraAuth
 

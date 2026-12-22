@@ -201,11 +201,13 @@ $uriFinal
 					Start-Sleep -Milliseconds 200
 					if ((Get-Date) -gt $limit) { break }
 				}
-				$context2 = $task2.Result
-				$bytes = [System.Text.Encoding]::UTF8.GetBytes('Authentication flow completed, you can close the tab now.')
-				$context2.Response.ContentEncoding = [System.Text.Encoding]::UTF8
-				$context2.Response.OutputStream.Write($bytes, 0, $bytes.Length)
-				$context2.Response.Close()
+				if ($task2.IsCompleted) {
+					$context2 = $task2.Result
+					$bytes = [System.Text.Encoding]::UTF8.GetBytes('Authentication flow completed, you can close the tab now.')
+					$context2.Response.ContentEncoding = [System.Text.Encoding]::UTF8
+					$context2.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+					$context2.Response.Close()
+				}
 			}
 		}
 		finally {

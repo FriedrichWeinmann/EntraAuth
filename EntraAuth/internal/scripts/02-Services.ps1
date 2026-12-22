@@ -25,7 +25,7 @@ $graphCfg = @{
 		Default      = 'https://graph.microsoft.com/v1.0'
 		Global       = 'https://graph.microsoft.com/v1.0'
 		China        = 'https://microsoftgraph.chinacloudapi.cn/v1.0'
-		USGovGCC     = 'https://graph.microsoft.us/v1.0'
+		USGovGCC     = 'https://graph.microsoft.com/v1.0'
 		USGovGCCHigh = 'https://graph.microsoft.us/v1.0'
 		USGovDOD     = 'https://dod-graph.microsoft.us/v1.0'
 	}
@@ -48,7 +48,7 @@ $graphBetaCfg = @{
 		Default      = 'https://graph.microsoft.com/beta'
 		Global       = 'https://graph.microsoft.com/beta'
 		China        = 'https://microsoftgraph.chinacloudapi.cn/beta'
-		USGovGCC     = 'https://graph.microsoft.us/beta'
+		USGovGCC     = 'https://graph.microsoft.com/beta'
 		USGovGCCHigh = 'https://graph.microsoft.us/beta'
 		USGovDOD     = 'https://dod-graph.microsoft.us/beta'
 	}
@@ -70,7 +70,7 @@ $azureCfg = @{
 	ServiceUrl    = @{
 		Default      = 'https://management.azure.com'
 		Global       = 'https://management.azure.com'
-		China        = 'https://management.core.chinacloudapi.cn'
+		China        = 'https://management.chinacloudapi.cn'
 		USGovGCC     = 'https://manage.usgovcloudapi.net'
 		USGovGCCHigh = 'https://manage.usgovcloudapi.net'
 		USGovDOD     = 'https://manage.usgovcloudapi.net'
@@ -85,6 +85,7 @@ $azureCfg = @{
 	}
 	DefaultScopes = @()
 	HelpUrl       = 'https://learn.microsoft.com/en-us/rest/api/azure/?view=rest-resources-2022-12-01'
+	PagingProperty = 'nextLink'
 }
 Register-EntraService @azureCfg
 
@@ -114,6 +115,7 @@ $azureKeyVaultCfg = @{
 	Query         = @{
 		'api-version' = '7.4'
 	}
+	PagingProperty = 'nextLink'
 }
 Register-EntraService @azureKeyVaultCfg
 

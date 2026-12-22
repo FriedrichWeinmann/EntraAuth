@@ -101,21 +101,21 @@ It translates into an OData all(...) logic with the "ne" operator applied.
 				$entry.Value -is [string] -or
 				$entry.Value -is [guid]
 			) {
-				$valueString = "$($quotes)$($entry.Value)$($quotes)"
+				$valueString = "$($quotes)$($entry.Value -replace "(?<=[^\\])'","\'")$($quotes)"
 			}
 			if ($entry.Value -is [DateTime]) {
-				$valueString = $entry.Value.ToString('u') -replace ' ', 'T'
+				$valueString = $entry.Value.ToUniversalTime().ToString('u') -replace ' ', 'T'
 			}
 
 			switch ($entry.Operator) {
 				'eq' {
 					# Case: eq with Wildcard
 					if ($entry.Value -match '\*$' -and $entry.Operator -eq 'eq') {
-						"startswith($($entry.Property), $($quotes)$($entry.Value.TrimEnd('*'))$($quotes))"
+						"startswith($($entry.Property), $($quotes)$($entry.Value.TrimEnd('*') -replace "(?<=[^\\])'","\'")$($quotes))"
 						continue entries
 					}
 					if ($entry.Value -match '^\*' -and $entry.Operator -eq 'eq') {
-						"endswith($($entry.Property), $($quotes)$($entry.Value.TrimStart('*'))$($quotes))"
+						"endswith($($entry.Property), $($quotes)$($entry.Value.TrimStart('*') -replace "(?<=[^\\])'","\'")$($quotes))"
 						continue entries
 					}
 					'{0} eq {1}' -f $entry.Property, $valueString
@@ -124,7 +124,7 @@ It translates into an OData all(...) logic with the "ne" operator applied.
 					'{0} eq {1}' -f $entry.Property, $valueString
 				}
 				'in' {
-					'{0} in ({1})' -f $entry.Property, (@($entry.Value).ForEach{ "$($quotes)$_$($quotes)" } -join ', ')
+					'{0} in ({1})' -f $entry.Property, (@($entry.Value).ForEach{ "$($quotes)$($_ -replace "(?<=[^\\])'","\'")$($quotes)" } -join ', ')
 				}
 				'any' {
 					'{0}/any(x:x eq {1})' -f $entry.Property, $valueString

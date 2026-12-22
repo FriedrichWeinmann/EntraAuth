@@ -50,16 +50,22 @@
 		# Logic for Azure VMs
 		try {
 			$vmMetadata = $null
-			$vmMetadata = Invoke-RestMethod -Headers @{Metadata = "true" } -Method GET -NoProxy -Uri "http://169.254.169.254/metadata/instance?api-version=2021-02-01"
+			$param = @{
+				Headers = @{Metadata = 'true' }
+				Method  = 'GET'
+				Uri     = 'http://169.254.169.254/metadata/instance?api-version=2021-02-01'
+			}
+			if ($PSVersionTable.PSVersion.Major -ge 7) { $param.NoProxy = $true }
+			$vmMetadata = Invoke-RestMethod @param
 		}
 		catch {
 			$vmMetadata = $null
 		}
-		if ($vmMetadata.compute.azEnvironment -like "*Azure*") {
-			Write-Verbose "We are running on an Azure VM. Setting Environment Variables"
+		if ($vmMetadata.compute.azEnvironment -like '*Azure*') {
+			Write-Verbose 'We are running on an Azure VM. Setting Environment Variables'
 			$isAzureVM = $true
-			$env:IDENTITY_ENDPOINT = "http://169.254.169.254/metadata/identity/oauth2/token"
-			$env:IDENTITY_API_VERSION = "2018-02-01"
+			$env:IDENTITY_ENDPOINT = 'http://169.254.169.254/metadata/identity/oauth2/token'
+			$env:IDENTITY_API_VERSION = '2018-02-01'
 		}
 
 		if (
@@ -69,7 +75,7 @@
 				-not $isAzureVM
 			)
 		) {
-			Invoke-TerminatingException -Cmdlet $Cmdlet -Message "Cannot identify a Managed Identity. MSI logon not possible!" -Category ConnectionError
+			Invoke-TerminatingException -Cmdlet $Cmdlet -Message 'Cannot identify a Managed Identity. MSI logon not possible!' -Category ConnectionError
 		}
 
 		$apiVersion = $env:IDENTITY_API_VERSION
@@ -79,7 +85,7 @@
 		if ($IdentityID) {
 			$labels = @{
 				ClientID    = 'client_id'
-				ResourceID  = 'mi_res_id'
+				ResourceID  = 'msi_res_id'
 				PrincipalID = 'principal_id'
 			}
 			$url = $url + "&$($labels[$IdentityType])=$($IdentityID)"
@@ -87,13 +93,18 @@
 
 		try {
 			Write-Verbose "$url"
+			$param = @{
+				Uri = $url
+			}
 			if ($isAzureVM) {
-				$headers = @{Metadata = 'true' }
+				$param.Headers = @{Metadata = 'true' }
 			}
 			else {
-				$headers = @{'X-IDENTITY-HEADER' = $env:IDENTITY_HEADER }
+				$param.Headers = @{'X-IDENTITY-HEADER' = $env:IDENTITY_HEADER }
 			}
-			$authResponse = Invoke-RestMethod -Uri $url -Headers $headers -ErrorAction Stop
+			if ($PSVersionTable.PSVersion.Major -ge 7) { $param.NoProxy = $true }
+
+			$authResponse = Invoke-RestMethod @param -ErrorAction Stop
 		}
 		catch {
 			Invoke-TerminatingException -Cmdlet $Cmdlet -Message "Failed to connect via Managed Identity: $_" -ErrorRecord $_

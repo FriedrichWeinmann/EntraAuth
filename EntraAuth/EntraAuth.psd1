@@ -4,7 +4,7 @@
 RootModule = 'EntraAuth.psm1'
 
 # Version number of this module.
-ModuleVersion = '2.0.89'
+ModuleVersion = '2.1.103'
 
 # Supported PSEditions
 # CompatiblePSEditions = @()
@@ -66,6 +66,7 @@ FunctionsToExport = @(
 	'Connect-EntraService'
 	'Get-EntraFederationProvider'
 	'Get-EntraService'
+	'Get-EntraThrottlingHandler'
 	'Get-EntraToken'
 	'Import-EntraToken'
 	'Invoke-EntraRequest'
@@ -74,8 +75,10 @@ FunctionsToExport = @(
 	'New-EntraServiceSelector'
 	'Register-EntraFederationProvider'
 	'Register-EntraService'
+	'Register-EntraThrottlingHandler'
 	'Resolve-EntraFederationProvider'
 	'Set-EntraService'
+	'Unregister-EntraThrottlingHandler'
 )
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.

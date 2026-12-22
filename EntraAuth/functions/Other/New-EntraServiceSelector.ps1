@@ -30,7 +30,7 @@
 		}
 
 		# When executing the actual request, later in the function
-		Invoke-EntraService -Service $services.Graph -Path users
+		Invoke-EntraRequest -Service $services.Graph -Path users
 		#=======================================================================================================
 
 		With this, somebody could call your command - let's call it "Get-DepartmentUser" - like this:

@@ -77,6 +77,11 @@
 		Used to automatically expand those values from the response, rather than returning the wrapper.
 		Is ignored when using the -Raw parameter.
 		Defaults to: value
+
+	.PARAMETER ThrottleEndurance
+		How long throttled requests are reattempted in total.
+		This is applied on a per-page basis, if the request is paged.
+		Defaults to: 5 minutes
 	
 	.EXAMPLE
 		PS C:\> Invoke-EntraRequest -Path 'alerts' -RequiredScopes 'Alert.Read'
@@ -89,6 +94,7 @@
 		Retrieves all users on first request.
 		Subsequent calls will only return users that have been changed in the meantime.
 #>
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSAvoidUsingEmptyCatchBlock", "")]
 	[CmdletBinding(DefaultParameterSetName = 'default')]
 	param (
 		[Parameter(Mandatory = $true)]
@@ -138,12 +144,14 @@
 		$PagingProperty,
 
 		[string]
-		$ValueProperty
+		$ValueProperty,
+
+		[timespan]
+		$ThrottleEndurance = '00:05:00'
 	)
 	
 	dynamicparam {
-		if ($Resource) { return }
-
+		#region Implement Service-specific parameters
 		$actualService = $Service
 		if ($Service -is [EntraToken]) { $actualService = $Service.Service }
 		if ($Token.Service) { $actualService = $Token.Service }
@@ -166,9 +174,11 @@
 		}
 
 		$results
+		#endregion Implement Service-specific parameters
 	}
 
 	begin {
+		#region Preprocess Token and Session Settings
 		if ($Token) {
 			$tokenObject = $Token
 		}
@@ -189,8 +199,10 @@
 		$actualValueProperty = $serviceObject.ValueProperty
 		if ($ValueProperty) { $actualValueProperty = $ValueProperty }
 		if (-not $actualValueProperty) { $actualValueProperty = 'value' }
+		#endregion Preprocess Token and Session Settings
 	}
 	process {
+		#region Body & Query Setup
 		$parameters = @{
 			Method = $Method
 			Uri    = Resolve-RequestUri -TokenObject $tokenObject -ServiceObject $serviceObject -BoundParameters $PSBoundParameters
@@ -215,42 +227,62 @@
 		if ($DeltaSession -and $DeltaSession[$originalUri].Token) {
 			$queryClone['$deltaToken'] = $DeltaSession[$originalUri].Token
 		}
-		$parameters.Uri += ConvertTo-QueryString -QueryHash $queryClone -DefaultQuery $tokenObject.Query
+		$parameters.Uri += ConvertTo-QueryString -QueryHash $queryClone -DefaultQuery $tokenObject.Query -AppendQuery:($parameters.Uri -match '\?')
+		#endregion Body & Query Setup
 
+		#region Execute Request with Paging
 		do {
 			$tempHeader = $tokenObject.GetHeader().Clone() # GetHeader() automatically refreshes expired tokens
 			foreach ($pair in $Header.GetEnumerator()) { $tempHeader[$pair.Key] = $pair.Value }
 			if ($MinimalDelta) { $tempHeader['Prefer'] = 'return=minimal' }
 			$parameters.Headers = $tempHeader
-			Write-Verbose "Executing Request: $($Method) -> $($parameters.Uri)"
-			try { $result = Invoke-RestMethod @parameters -ErrorAction Stop }
-			catch {
-				$letItBurn = $true
-				$failure = $_
 
-				if ($_.ErrorDetails.Message) {
-					try { $details = $_.ErrorDetails.Message | ConvertFrom-Json -ErrorAction Stop }
-					catch { $details = $_.ErrorDetails.Message }
-					if ($details.Error.Code -eq 'TooManyRequests') {
-						Write-Verbose "Throttling: $($details.error.message)"
-						$delay = 1 + ($details.error.message -replace '^.+ (\d+) .+$', '$1' -as [int])
-						if ($delay -gt 5) { Write-Warning "Request is being throttled for $delay seconds" }
-						Start-Sleep -Seconds $delay
-						try {
-							$result = Invoke-RestMethod @parameters -ErrorAction Stop
-							$letItBurn = $false
-						}
-						catch {
-							$failure = $_
+			#region Execute with Throttling
+			$endurance = [DateTime]::Now.Add($ThrottleEndurance)
+			:executor do {
+				Write-Verbose "Executing Request: $($Method) -> $($parameters.Uri)"
+				try {
+					$result = Invoke-RestMethod @parameters -ErrorAction Stop
+					break
+				}
+				catch {
+					$fail = @{
+						ErrorRecord = $_
+						Uri         = $parameters.Uri
+					}
+					if ($script:_ThrottlingHandlers.Values.NeedsDetails -contains $true) {
+						$fail = @{
+							ErrorRecord    = $_
+							Uri            = $parameters.Uri
+							Details        = $(try { $_.ErrorDetails.Message | ConvertFrom-Json } catch {})
+							DetailsMessage = $_.ErrorDetails.Message
+							Message        = "$_"
 						}
 					}
-				}
 
-				if ($letItBurn) {
+					foreach ($throttleHandler in $script:_ThrottlingHandlers.Values | Sort-Object Priority) {
+						$timeout = $null
+						try { $timeout = & $throttleHandler.Code $fail }
+						catch { continue }
+
+						if (-not $timeout) { continue }
+
+						$targetTime = [DateTime]::Now.AddSeconds($timeout.Seconds)
+						if ($targetTime -gt $endurance) { break }
+
+						if ($timeout.Seconds -gt 5) { Write-Warning "Request is being throttled for $($timeout.Seconds) seconds" }
+						else { Write-Verbose "Request is being throttled for $($timeout.Seconds) seconds" }
+						Start-Sleep -Seconds $timeout.Seconds
+						continue executor
+					}
+
 					Write-Warning "Request failed: $($Method) -> $($parameters.Uri)"
-					$PSCmdlet.ThrowTerminatingError($failure)
+					$PSCmdlet.ThrowTerminatingError($fail.ErrorRecord)
 				}
 			}
+			while ($true)
+			#endregion Execute with Throttling
+
 			if (-not $Raw -and -not $tokenObject.RawOnly -and $result.PSObject.Properties.Where{ $_.Name -eq $actualValueProperty }) { $result.$actualValueProperty }
 			else { $result }
 			$parameters.Uri = $result.$actualPagingProperty
@@ -264,5 +296,6 @@
 			}
 		}
 		while ($parameters.Uri -and -not $NoPaging)
+		#endregion Execute Request with Paging
 	}
 }
