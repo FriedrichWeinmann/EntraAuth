@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## ???
+## 2.1.103 (2026-12-22)
 
 + New: Get-EntraThrottlingHandler - Lists registered Throttling Handlers.
 + New: Register-EntraThrottlingHandler - Register a new Throttling Handler used when requests fail, to see whether the failure was due to throttling, and if so, how long one should wait before trying again.
